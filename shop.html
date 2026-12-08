@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- shop.html: spend coins on upgrades. Opened by tapping the coin count on the timer page. -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upgrades - Periodically</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=9">
+</head>
+<body>
+  <div class="app scroll">
+    <header class="page-header">
+      <a href="index.html" class="back-link">&larr; Back</a>
+      <span class="coins"><span class="coin-icon"></span><span id="coin-count">0</span></span>
+    </header>
+    <h1>Upgrades</h1>
+    <p id="earn-hint" class="hint">Earn 3 coins for every full minute you focus.</p>
+    <div id="shop-list"></div>
+  </div>
+
+  <script src="js/elements.js"></script>
+  <script src="js/upgrades.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/shop.js"></script>
+</body>
+</html>

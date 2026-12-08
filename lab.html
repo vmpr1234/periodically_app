@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Testing Lab - Periodically</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=9">
+</head>
+<body>
+  <div class="app scroll">
+    <header class="page-header"><a href="index.html" class="back-link">&larr; Back</a></header>
+    <h1>Testing Lab</h1>
+    <p class="hint">Every element you earn from a finished session. The list clears itself every Monday.</p>
+
+    <div id="lab-summary" class="lab-summary"></div>
+    <div id="lab-list"></div>
+    <button id="lab-reset" class="buy-button">Reset list</button>
+
+    <h2 class="section-title">Past weeks</h2>
+    <div id="lab-weeks"></div>
+  </div>
+
+  <!-- Order matters: element data, then the save file helpers, then the page logic. -->
+  <script src="js/elements.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/lab.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!-- index.html: the main timer page. The element in the middle grows while you focus. -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Periodically</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=9">
+</head>
+<body>
+  <div class="app">
+
+    <!-- Top bar: menu + tag + title on the left, coins + account on the right -->
+    <header class="topbar">
+      <div class="top-left">
+        <button id="menu-button" class="menu-button" aria-label="Menu"><span></span><span></span><span></span></button>
+        <select id="tag" aria-label="Tag">
+          <option value="">&ndash; Choose a tag</option>
+        </select>
+        <input id="new-tag" type="text" placeholder="New tag name, then Enter" maxlength="20" hidden>
+        <input id="title" type="text" placeholder="Add session title..." maxlength="60">
+      </div>
+      <div class="top-right">
+        <a href="shop.html" class="coins" title="Spend coins on upgrades"><span class="coin-icon"></span><span id="coin-count">0</span></a>
+        <a href="account.html" class="account-button">Account</a>
+      </div>
+    </header>
+
+    <!-- Slide-out menu (disabled while a session runs) -->
+    <nav id="menu-panel" class="menu-panel">
+      <a href="lab.html">Testing Lab</a>
+      <a href="achievements.html">Achievements</a>
+      <a href="settings.html">Settings</a>
+    </nav>
+
+    <!-- The element, inside a faintly glowing circle -->
+    <main class="stage">
+      <!-- Name, symbol, number and mass, above the atom -->
+      <div class="element-label">
+        <div class="label-main"><span id="label-symbol" class="label-symbol"></span><span id="label-name" class="label-name"></span></div>
+        <div id="label-info" class="label-info"></div>
+      </div>
+
+      <div id="orb" class="orb" data-category="nm">
+        <!-- A soft, lighter block of the glow that travels around the circle toward the next element -->
+        <div id="spot" class="spot" aria-hidden="true"></div>
+        <!-- The 3D atom is drawn into this box by js/atom.js. Drag it to turn it. -->
+        <div id="atom" class="atom"></div>
+      </div>
+
+      <div id="time" class="time">0:00</div>
+      <div id="speed" class="speed"></div>
+    </main>
+
+    <!-- Loadout: pick upgrades before starting. Buy more in the shop (tap the coins). -->
+    <section class="loadout">
+      <label class="chip"><input type="checkbox" id="use-booster"> Booster (<span id="booster-count">0</span>)</label>
+      <label class="chip"><input type="checkbox" id="use-skip"> Start at Carbon (<span id="skip-count">0</span>)</label>
+      <label class="chip"><input type="checkbox" id="use-strict"> Strict mode &middot; Stabilisers: <span id="stabiliser-count">0</span></label>
+    </section>
+
+    <button id="start-stop" class="main-button">Start Focus</button>
+    <div id="toast" class="toast"></div>
+
+    <!-- The site's own "End session?" message (replaces the browser's confirm box) -->
+    <div id="end-dialog" class="dialog-backdrop" hidden>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="end-title">
+        <h2 id="end-title">End session?</h2>
+        <p>Your coins for the time focused so far are kept.</p>
+        <div class="dialog-buttons">
+          <button id="end-cancel" class="dialog-button">Keep focusing</button>
+          <button id="end-confirm" class="dialog-button">End session</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order matters: data first, then the maths, then the page logic. -->
+  <script src="js/vendor/three.min.js"></script>   <!-- Three.js (3D library), a local copy so it works offline -->
+  <script src="js/elements.js"></script>
+  <script src="js/growth.js"></script>
+  <script src="js/upgrades.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/menu.js"></script>
+  <script src="js/atom.js"></script>
+  <script src="js/timer.js"></script>
+</body>
+</html>

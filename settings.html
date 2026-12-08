@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings - Periodically</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=9">
+</head>
+<body>
+  <div class="app scroll">
+    <header class="page-header"><a href="index.html" class="back-link">&larr; Back</a></header>
+    <h1>Settings</h1>
+
+    <section class="setting">
+      <h2>Appearance</h2>
+      <p class="hint">Choose the colour theme.</p>
+      <div class="segmented" role="group" aria-label="Theme">
+        <button type="button" id="theme-dark" class="segment" data-theme-choice="dark">Dark</button>
+        <button type="button" id="theme-light" class="segment" data-theme-choice="light">Light</button>
+      </div>
+    </section>
+
+    <p class="hint">More settings coming soon.</p>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/settings.js"></script>
+</body>
+</html>

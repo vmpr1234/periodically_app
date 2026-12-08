@@ -1,0 +1,492 @@
+/* style.css: shared styles. Square corners. Works on phone, iPad and computer. Dark by default, with a light theme. */
+
+/* ---- Colours: every page colour comes from these. Dark is the default; Settings can switch to light. ---- */
+:root {
+  --bg: #2b2b2b;               /* page background */
+  --text: #fff;
+  --text-dim: rgba(255, 255, 255, 0.7);
+  --muted: #aaa;               /* small grey text */
+  --muted2: #ccc;
+  --panel: #1f1f1f;            /* menu panel and pop-up message */
+  --surface: #363636;          /* upgrade chips */
+  --hover: #3a3a3a;
+  --border: #555;
+  --border2: #777;
+  --button: #1c1c1c;           /* Start/Stop, shop and pop-up buttons: always dark with white text */
+  --button-hover: #111;
+  --button-text: #fff;
+  --inverse-bg: #fff;          /* the toast and the "End session" button */
+  --inverse-text: #2b2b2b;
+  --inverse-hover: #ddd;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;          /* makes dropdowns, checkboxes and scrollbars match */
+}
+html[data-theme="light"] {
+  --bg: #f1f1ee;
+  --text: #1c1c1c;
+  --text-dim: rgba(0, 0, 0, 0.65);
+  --muted: #666;
+  --muted2: #444;
+  --panel: #e3e3df;
+  --surface: #e0e0dc;
+  --hover: #dcdcd7;
+  --border: #bbb;
+  --border2: #999;
+  --button: #2b2b2b;
+  --button-hover: #111;
+  --button-text: #fff;
+  --inverse-bg: #2b2b2b;
+  --inverse-text: #f1f1ee;
+  --inverse-hover: #111;
+  --backdrop: rgba(0, 0, 0, 0.35);
+  color-scheme: light;
+}
+
+/* Space Grotesk, loaded from the Space_Grotesk folder (variable font = every weight in one file). */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("../Space_Grotesk/SpaceGrotesk-VariableFont_wght.ttf") format("truetype");
+  font-weight: 300 700;
+}
+
+* { box-sizing: border-box; }
+button, select, input { font-family: inherit; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* The app fills the whole window on every device. The side padding grows on bigger
+   screens, so on an iPad or computer the content sits in a centred column (max 720px)
+   instead of stretching edge to edge. */
+.app {
+  --side: max(18px, calc((100% - 720px) / 2));
+  position: relative;
+  overflow: hidden auto;
+  background: var(--bg);
+  min-height: 100dvh;
+  height: 100dvh;
+  padding: 20px var(--side) 18px;
+  display: flex;
+  flex-direction: column;
+}
+.app.scroll { display: block; height: auto; }
+
+/* Bigger screens (iPad and up): more breathing room and larger text. */
+@media (min-width: 700px) {
+  .app { padding-top: 32px; padding-bottom: 32px; }
+  .menu-panel a { font-size: 1.35rem; }
+}
+@media (min-width: 1100px) {
+  html { font-size: 18px; }
+}
+
+/* ---- Top bar ---- */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.top-left { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.top-right { display: flex; align-items: center; gap: 6px; }
+
+/* Menu button: three bars, each shorter than the one above */
+.menu-button {
+  width: 36px;
+  padding: 6px 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.menu-button span { display: block; height: 3px; background: var(--text); }
+.menu-button span:nth-child(1) { width: 100%; }
+.menu-button span:nth-child(2) { width: 70%; }
+.menu-button span:nth-child(3) { width: 40%; }
+.menu-button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+/* Tag dropdown and session title: same background as the app (transparent), slightly see-through text. */
+select, input[type="text"] {
+  width: 150px;
+  padding: 8px 0;
+  background: transparent;
+  color: var(--text-dim);
+  border: none;
+  outline: none;
+  border-radius: 0;
+  font-size: 0.9rem;
+}
+select:focus, input[type="text"]:focus { color: var(--text); }
+select option { background: var(--bg); color: var(--text); }   /* the opened dropdown list */
+[hidden] { display: none !important; }
+select:disabled, input[type="text"]:disabled { opacity: 0.5; }
+input::placeholder { color: var(--text-dim); }
+
+.coins, .account-button {
+  padding: 8px 6px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.coins:hover, .account-button:hover { background: var(--hover); }
+.coin-icon {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #e8b931;
+  display: inline-block;
+}
+
+/* ---- Slide-out menu ---- */
+.menu-panel {
+  position: absolute;
+  top: 0; left: 0;
+  width: clamp(240px, 65%, 340px);
+  height: 100%;
+  padding: 90px 24px 24px;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  transform: translateX(-100%);
+  transition: transform 0.25s ease;
+  z-index: 5;
+}
+.menu-panel.open { transform: translateX(0); }
+.menu-panel a { color: var(--text); text-decoration: none; font-size: 1.2rem; }
+.menu-panel a:hover { text-decoration: underline; }
+.menu-button { position: relative; z-index: 6; }   /* stays above the open panel */
+
+/* ---- The glowing circle and the 3D atom ---- */
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.orb {
+  --accent: #9aa5b1;                    /* set by the category rules below; the atom uses it too */
+  --size: clamp(200px, 42vmin, 400px);   /* shrinks on small or short screens, grows on big ones */
+  color: var(--accent);
+  width: var(--size);
+  height: var(--size);
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow:
+    0 0 40px 6px color-mix(in srgb, var(--accent) 20%, transparent),
+    inset 0 0 40px color-mix(in srgb, var(--accent) 12%, transparent);
+  animation: glow 4s ease-in-out infinite;
+  transition: border-color 0.4s ease;
+}
+@keyframes glow {
+  50% {
+    box-shadow:
+      0 0 60px 12px color-mix(in srgb, var(--accent) 28%, transparent),
+      inset 0 0 55px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+}
+
+/* The moving highlight: one soft block of a slightly lighter colour that travels around the
+   edge of the glow. It's not a separate line. It's a piece of the same outward glow, brighter.
+   JavaScript rotates it by (progress x 360 degrees), so it makes one full lap per element. */
+.orb { position: relative; }
+.spot {
+  position: absolute;
+  inset: -34px;                    /* a bit bigger than the circle so it covers the glow area */
+  border-radius: 50%;
+  pointer-events: none;
+  /* A soft block about 50 degrees wide, centred on the top (12 o'clock), fading out at both ends */
+  background: conic-gradient(
+    from -25deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--accent) 45%, white) 25deg,
+    transparent 50deg,
+    transparent 360deg
+  );
+  /* Only show it in the band where the glow is (just around the circle's edge), fading outward */
+  -webkit-mask-image: radial-gradient(closest-side, transparent 74%, #000 82%, transparent 100%);
+  mask-image: radial-gradient(closest-side, transparent 74%, #000 82%, transparent 100%);
+  filter: blur(7px);
+  opacity: 0.25;
+  transition: transform 0.3s linear;
+}
+.spot.no-transition { transition: none; }   /* used when it resets for a new element */
+
+/* The 3D atom fills the circle (js/atom.js draws a transparent canvas inside it).
+   The box is positioned to exactly fill the circle and the canvas is positioned inside it,
+   so the atom's size can never depend on its own canvas (that would make it keep growing). */
+.atom {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.atom canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;                  /* dragging turns the atom instead of scrolling the page */
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.atom canvas:active { cursor: grabbing; }
+.atom.pop { animation: pop 0.5s ease; }
+@keyframes pop {
+  0%   { opacity: 0.3; transform: scale(0.85); }
+  100% { opacity: 1;   transform: scale(1); }
+}
+
+/* Name, symbol, number and mass, above the atom */
+.element-label { text-align: center; }
+.label-main { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.label-symbol { font-size: 1.7rem; font-weight: 700; }
+.label-name { font-size: 1.15rem; }
+.label-info { margin-top: 2px; font-size: 0.75rem; color: var(--muted); }
+
+/* Category colours (the key matches the codes in elements.js). Any element with data-category
+   gets its colour, so the Testing Lab badges use these too. */
+[data-category="nm"] { --accent: #4f9d69; }
+[data-category="ng"] { --accent: #8e6bbf; }
+[data-category="ak"] { --accent: #d9534f; }
+[data-category="ae"] { --accent: #e08a3c; }
+[data-category="mt"] { --accent: #3f9aa8; }
+[data-category="hl"] { --accent: #c9a227; }
+[data-category="pt"] { --accent: #6c7fa3; }
+[data-category="tm"] { --accent: #4a78b5; }
+[data-category="la"] { --accent: #b5588c; }
+[data-category="ac"] { --accent: #a0522d; }
+[data-category="un"] { --accent: #8a8a8a; }
+
+/* ---- Timer text ---- */
+.time { font-size: 2.4rem; font-variant-numeric: tabular-nums; }
+.speed { font-size: 0.75rem; color: var(--muted); }
+
+/* ---- Loadout chips ---- */
+.loadout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.chip {
+  background: var(--surface);
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Tick boxes: square, with an outline in the opposite colour to the chip they sit in
+   (light on the dark theme, dark on the light theme). Ticked = filled, with a tick cut out. */
+.chip input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 2px solid var(--text);
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+}
+.chip input::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid var(--surface);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg) scale(0);
+}
+.chip input:checked { background: var(--text); }
+.chip input:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+.chip input:disabled { opacity: 0.4; cursor: not-allowed; }
+.chip input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* ---- Start / Stop button: square corners, white text on dark grey ---- */
+.main-button {
+  width: 65%;
+  max-width: 360px;
+  align-self: center;
+  flex: none;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--button);
+  color: var(--button-text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.main-button:hover { background: var(--button-hover); }
+
+/* ---- Toast message ---- */
+.toast {
+  position: absolute;
+  left: 50%;
+  width: min(420px, calc(100% - 36px));
+  transform: translateX(-50%);
+  bottom: 96px;
+  padding: 12px;
+  background: var(--inverse-bg);
+  color: var(--inverse-text);
+  text-align: center;
+  font-size: 0.85rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.toast.show { opacity: 1; }
+
+/* ---- "End session?" message (the site's own, not the browser's) ---- */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 20;
+}
+.dialog {
+  width: min(380px, 100%);
+  padding: 22px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.dialog h2 { font-size: 1.15rem; margin: 0 0 8px; }
+.dialog p { margin: 0 0 18px; font-size: 0.9rem; color: var(--muted2); }
+.dialog-buttons { display: flex; gap: 10px; }
+.dialog-button {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid var(--border2);
+  border-radius: 0;
+  background: var(--button);
+  color: var(--button-text);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.dialog-button:hover { background: var(--button-hover); }
+#end-confirm { background: var(--inverse-bg); color: var(--inverse-text); border-color: var(--inverse-bg); }
+#end-confirm:hover { background: var(--inverse-hover); }
+
+/* ---- Other pages (shop, lab, settings and placeholders) ---- */
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.back-link { color: var(--text); text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+h1 { font-size: 1.5rem; margin: 16px 0 4px; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0 0 16px; }
+
+.shop-card { border: 1px solid var(--border); padding: 14px; margin-bottom: 12px; }
+.shop-card h2 { font-size: 1.05rem; margin: 0 0 6px; }
+.shop-card p { margin: 0 0 8px; font-size: 0.85rem; color: var(--muted2); }
+.shop-card .shop-status { color: var(--text); }
+.buy-button {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border2);
+  border-radius: 0;
+  background: var(--button);
+  color: var(--button-text);
+  cursor: pointer;
+}
+.buy-button:hover:not(:disabled) { background: var(--button-hover); }
+.buy-button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---- Testing Lab ---- */
+.lab-summary { margin-bottom: 14px; font-size: 0.95rem; }
+.lab-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+}
+.lab-badge {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  padding: 4px 6px;
+  background: var(--accent, #9aa5b1);       /* --accent comes from the data-category rules */
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.lab-badge-number { font-size: 0.65rem; line-height: 1; }
+.lab-badge-symbol { font-size: 1.3rem; font-weight: 700; line-height: 1; text-align: center; }
+.lab-name { font-size: 1rem; }
+.lab-meta { font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
+#lab-reset { margin: 14px 0 28px; }
+.section-title { font-size: 1.15rem; margin: 0 0 10px; }
+.week-title { font-size: 1rem; margin: 0 0 6px; }
+.week-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.week-chip {
+  min-width: 34px;
+  padding: 4px 6px;
+  background: var(--accent, #9aa5b1);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* ---- Settings page ---- */
+.setting { margin-bottom: 20px; }
+.setting h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.segmented { display: inline-flex; border: 1px solid var(--border2); }
+.segment {
+  min-width: 110px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.segment + .segment { border-left: 1px solid var(--border2); }
+.segment:hover:not(.selected) { background: var(--hover); }
+.segment.selected { background: var(--inverse-bg); color: var(--inverse-text); }
+
+/* ---- Device tweaks (kept at the very end so they override the rules above) ---- */
+
+/* Phones: a bigger element (most of the screen width, as long as it still fits the height). */
+@media (max-width: 600px) {
+  .orb { --size: min(84vw, 46dvh); }
+}
+
+/* iPhone and iPad (Safari): the browser's bottom bar and the home indicator cover the
+   bottom of the page, so lift the upgrades row and the Start button up away from the edge. */
+@supports (-webkit-touch-callout: none) {
+  .app { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 44px); }
+  .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 120px); }
+}
