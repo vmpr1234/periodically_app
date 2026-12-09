@@ -169,14 +169,77 @@ input::placeholder { color: var(--text-dim); }
 .menu-button { position: relative; z-index: 6; }   /* stays above the open panel */
 
 /* ---- The glowing circle and the 3D atom ---- */
+/* The stage covers the whole page (between the side paddings), so the circle in its middle row sits
+   exactly in the vertical middle of the screen. The label goes above it and the time below it. The top
+   bar and the Start button are lifted above the stage. */
 .stage {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
+  position: absolute;
+  top: 0; bottom: 0;
+  left: var(--side); right: var(--side);
+  z-index: 0;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;   /* label above, circle in the middle, time and speed below */
+  justify-items: center;
+  isolation: isolate;      /* keeps the background table behind the stage's content, not the whole page */
+  pointer-events: none;    /* so the top bar and button underneath stay clickable... */
 }
+.stage .orb { pointer-events: auto; }   /* ...but the atom can still be dragged */
+.topbar, .main-button { position: relative; z-index: 1; }
+.main-button { margin-top: auto; }   /* the stage no longer takes up space, so push the button to the bottom */
+
+.stage > *, .stage .orb, .stage .element-label, .stage .time { grid-column: 1; }   /* one column, so time and speed share row 3 */
+.stage-core { display: contents; }   /* its children (label, circle, time) are placed straight into the stage rows */
+.stage .element-label { grid-row: 1; align-self: end; margin-bottom: 18px; }
+.stage .orb { grid-row: 2; }
+.stage .time { grid-row: 3; align-self: start; margin-top: 18px; }
+/* The speed text is placed by placeSpeed() in timer.js, exactly halfway between the time and the Start button. */
+.stage > .speed { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+
+/* On very short screens (a phone on its side) there isn't room to centre it exactly, so fall back to
+   fitting the content between the top bar and the Start button. */
+@media (max-height: 560px) {
+  .stage { position: relative; left: auto; right: auto; top: auto; bottom: auto; flex: 1; pointer-events: auto; }
+  .stage-core { display: flex; flex-direction: column; align-items: center; gap: 18px; grid-row: 2; }
+  .stage .element-label, .stage .time { margin: 0; }
+  .stage .orb { grid-row: auto; }
+}
+
+/* ---- Blurred periodic table behind the atom ---- */
+.table-bg {
+  position: absolute;
+  z-index: -1;
+  left: 5px;                         /* the width of the top bar, less 5px on each side... */
+  right: 5px;
+  top: 50%;                          /* ...and centred vertically */
+  transform: translateY(-50%);
+  display: grid;
+  grid-template-columns: repeat(18, 1fr);
+  grid-template-rows: repeat(7, auto) 10px repeat(2, auto);   /* 7 rows, a small gap, then the two bottom rows */
+  gap: 3px;
+  pointer-events: none;
+}
+.tb-cell {
+  opacity: 0.3;
+  --accent: #8a8a8a;
+  position: relative;
+  aspect-ratio: 1;                   /* square cells: the height follows the width */
+  align-self: start;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 80%, transparent);
+  filter: blur(5px);
+}
+/* The symbol and the name: just soft white blobs */
+.tb-cell::before,
+.tb-cell::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 99px;
+  background: #fff;
+}
+.tb-cell::before { top: 22%; width: 46%; height: 20%; opacity: 0.9; }   /* symbol */
+.tb-cell::after  { bottom: 16%; width: 66%; height: 12%; opacity: 0.6; } /* name */
 
 .orb {
   --accent: #9aa5b1;                    /* set by the category rules below; the atom uses it too */
@@ -213,12 +276,13 @@ input::placeholder { color: var(--text-dim); }
   inset: -34px;                    /* a bit bigger than the circle so it covers the glow area */
   border-radius: 50%;
   pointer-events: none;
-  /* A soft block about 50 degrees wide, centred on the top (12 o'clock), fading out at both ends */
+  /* A slim soft block about 24 degrees wide, centred on the top (12 o'clock), fading out at both ends.
+     For a wider or slimmer spot, change the three numbers: from = -(width / 2), peak = width / 2, end = width. */
   background: conic-gradient(
-    from -25deg,
+    from -12deg,
     transparent 0deg,
-    color-mix(in srgb, var(--accent) 45%, white) 25deg,
-    transparent 50deg,
+    color-mix(in srgb, var(--accent) 45%, white) 12deg,
+    transparent 24deg,
     transparent 360deg
   );
   /* Only show it in the band where the glow is (just around the circle's edge), fading outward */
@@ -477,6 +541,81 @@ h1 { font-size: 1.5rem; margin: 16px 0 4px; }
 .segment:hover:not(.selected) { background: var(--hover); }
 .segment.selected { background: var(--inverse-bg); color: var(--inverse-text); }
 
+.setting + .setting { padding-top: 4px; }
+.setting-group { margin: 28px 0 10px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 1.15rem; }
+.segmented.wide .segment { min-width: 0; padding: 10px 14px; }
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.setting-row .hint { margin-bottom: 0; }
+.setting-row h2 { margin-bottom: 2px; }
+.switch {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border: 1px solid var(--border2);
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background: var(--muted);
+  transition: transform 0.15s ease;
+}
+.switch[aria-checked="true"] { background: var(--inverse-bg); }
+.switch[aria-checked="true"]::after { background: var(--inverse-text); transform: translateX(20px); }
+.switch:disabled { opacity: 0.4; cursor: not-allowed; }
+.tag-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tag-row input[type="color"] { flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid var(--border2); background: transparent; cursor: pointer; }
+.tag-row .key-input { margin: 0; flex: 1; font-family: inherit; font-size: 0.95rem; }
+.tag-row .buy-button { flex: none; width: auto; padding: 8px 12px; }
+.setting-note { min-height: 1.2em; margin: 8px 0 0; font-size: 0.85rem; color: var(--muted2); }
+.danger { border-color: #d9534f; color: #d9534f; }
+.testing-badge { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--border2); font-size: 0.7rem; font-weight: 400; color: var(--muted); }
+
+/* Reduced motion (Settings > Accessibility): no animations or transitions anywhere. */
+html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- Account page ---- */
+.note, .message { margin: 0 0 14px; padding: 10px 12px; font-size: 0.85rem; border: 1px solid var(--border2); }
+.message.error { border-color: #d9534f; }
+.key-input {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.85rem;
+}
+.key-box {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--border2);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.button-row { display: flex; gap: 10px; }
+.button-row .buy-button { flex: 1; }
+.button-column { display: flex; flex-direction: column; gap: 10px; }
+.qr-wrap { margin-top: 14px; }
+.qr { width: 180px; padding: 10px; background: #fff; }     /* always white, so phone cameras can read it */
+.qr svg { display: block; width: 100%; height: auto; }
+.qr-wrap p { margin-top: 10px; }
+
 /* ---- Device tweaks (kept at the very end so they override the rules above) ---- */
 
 /* Phones: a bigger element (most of the screen width, as long as it still fits the height). */
@@ -490,3 +629,6 @@ h1 { font-size: 1.5rem; margin: 16px 0 4px; }
   .app { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 44px); }
   .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 120px); }
 }
+
+.shop-heading { font-size: 0.9rem; color: var(--muted); margin: 0 0 8px; }
+#loadout { justify-content: flex-start; }

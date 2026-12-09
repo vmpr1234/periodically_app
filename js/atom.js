@@ -5,7 +5,8 @@
 // The atom stays the same overall size for every element: more shells just means the rings
 // sit closer together, and more particles means a tighter nucleus.
 //
-// Battery saving: it draws at most 30 frames per second and stops completely while the tab is hidden.
+// Battery saving: it draws at most 24 frames per second (pixel ratio capped at 1.5, low-poly shapes)
+// and stops completely while the tab is hidden or the atom is scrolled off screen.
 // If Three.js or WebGL isn't available, Atom.setElement() quietly does nothing and the page still works.
 
 const Atom = (function () {
@@ -14,9 +15,15 @@ const Atom = (function () {
   const noAtom = { setElement: function () {} };
   if (!container || typeof THREE === "undefined") return noAtom;
 
+  // Settings > Performance and Accessibility (read once, when the page loads).
+  const quality = readSetting("atomQuality");
+  const REDUCED = !!readSetting("reduceMotion");
+  if (quality === "off") { container.hidden = true; return noAtom; }
+  const SAVER = quality === "saver";
+
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer = new THREE.WebGLRenderer({ antialias: !SAVER && (window.devicePixelRatio || 1) < 1.5, alpha: true, powerPreference: "low-power" });
   } catch (error) {
     return noAtom;
   }
@@ -27,12 +34,12 @@ const Atom = (function () {
   const ELECTRON_SIZE = 0.036;
   const MAX_NUCLEONS = 300;      // protons + neutrons (Oganesson has 294)
   const MAX_ELECTRONS = 118;
-  const MAX_FPS = 30;            // lower = less battery used
-  const AUTO_SPIN = 0.3;         // radians per second when you aren't touching it
+  const MAX_FPS = SAVER ? 12 : 24;            // lower = less battery used
+  const AUTO_SPIN = REDUCED ? 0 : 0.3;         // radians per second when you aren't touching it
   const BASE_TILT = 0.35;        // the tilt it settles back to after you let go
 
   // ---------- scene ----------
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(SAVER ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setClearColor(0x000000, 0);
   container.appendChild(renderer.domElement);
 
@@ -50,7 +57,7 @@ const Atom = (function () {
   scene.add(atom);
 
   // Nucleus: one InstancedMesh draws every proton and neutron in a single go.
-  const ballGeometry = new THREE.SphereGeometry(1, 14, 10);
+  const ballGeometry = new THREE.SphereGeometry(1, 10, 8);
   const nucleons = new THREE.InstancedMesh(ballGeometry, new THREE.MeshLambertMaterial({ color: 0xffffff }), MAX_NUCLEONS);
   nucleons.frustumCulled = false;
   nucleons.count = 0;
@@ -58,7 +65,7 @@ const Atom = (function () {
 
   // Electrons: bright, so they don't need lighting.
   const electrons = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(ELECTRON_SIZE, 12, 8),
+    new THREE.SphereGeometry(ELECTRON_SIZE, 8, 6),
     new THREE.MeshBasicMaterial({ color: 0xffffff }),
     MAX_ELECTRONS
   );
@@ -83,7 +90,10 @@ const Atom = (function () {
 
   // ---------- building the atom for an element ----------
 
+  let dirty = true;       // something changed that needs drawing (only matters with reduced motion)
+
   function setElement(element) {
+    dirty = true;
     const accent = new THREE.Color(getComputedStyle(orb).getPropertyValue("--accent").trim() || "#9aa5b1");
     const protonColor = accent;
     // On the dark theme the neutrons and electrons are paler than the protons; on the light theme
@@ -142,7 +152,7 @@ const Atom = (function () {
       shellSpeed.push(1.1 / (1 + s * 0.45));                      // outer shells move slower
       shellTilt.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5 + s * 0.8, s * 1.3, s * 0.5)));
 
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.007, 6, 96), ringMaterial);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.007, 4, 64), ringMaterial);
       ring.quaternion.copy(shellTilt[s]);
       ringGroup.add(ring);
 
@@ -190,10 +200,11 @@ const Atom = (function () {
     const now = performance.now();
     const turnY = (event.clientX - lastX) * 0.012;
     const turnX = (event.clientY - lastY) * 0.012;
+    dirty = true;
     atom.rotation.y += turnY;
     atom.rotation.x = Math.max(-1.4, Math.min(1.4, atom.rotation.x + turnX));
     const seconds = Math.max((now - lastMoveTime) / 1000, 0.008);
-    spinSpeed = Math.max(-8, Math.min(8, turnY / seconds));      // keep spinning a bit after you let go
+    spinSpeed = REDUCED ? 0 : Math.max(-8, Math.min(8, turnY / seconds));      // keep spinning a bit after you let go
     lastX = event.clientX;
     lastY = event.clientY;
     lastMoveTime = now;
@@ -231,6 +242,12 @@ const Atom = (function () {
     if (now - lastFrame < 1000 / MAX_FPS - 3) return;     // skip frames to save battery
     const dt = Math.min((now - lastFrame) / 1000, 0.1);
     lastFrame = now;
+    if (REDUCED) {                                        // nothing moves by itself: only draw after a change
+      if (!dirty) return;
+      dirty = false;
+      renderer.render(scene, camera);
+      return;
+    }
     clock += dt;
 
     if (!dragging) {
@@ -253,8 +270,15 @@ const Atom = (function () {
     frameId = null;
   }
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) stop(); else start();
+    if (document.hidden || !onScreen) stop(); else start();
   });
+  let onScreen = true;
+  if (typeof IntersectionObserver !== "undefined") {
+    new IntersectionObserver(function (entries) {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      if (onScreen && !document.hidden) start(); else stop();
+    }).observe(container);
+  }
   if (!document.hidden) start();
 
   return { setElement: setElement };

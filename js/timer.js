@@ -23,9 +23,6 @@ const titleEl = document.getElementById("title");
 const coinCountEl = document.getElementById("coin-count");
 const speedEl = document.getElementById("speed");
 const toastEl = document.getElementById("toast");
-const boosterBox = document.getElementById("use-booster");
-const skipBox = document.getElementById("use-skip");
-const strictBox = document.getElementById("use-strict");
 
 let data = loadData();
 let session = data.activeSession;   // null when idle, otherwise { start, tag, title, mult, startZ, strict }
@@ -62,7 +59,7 @@ const newTagEl = document.getElementById("new-tag");
 // Fill the tag dropdown from the saved tags. Keeps the first "– Choose a tag" option.
 function fillTags() {
   tagEl.length = 1;
-  data.tags.forEach(function (tag) {
+  data.tags.filter(function (t) { return !t.deleted; }).forEach(function (tag) {
     const option = document.createElement("option");
     option.value = tag.id;
     option.textContent = tag.name;
@@ -96,9 +93,9 @@ function finishNewTag(save) {
   }
 
   // If a tag with this name already exists, just select it instead of making a duplicate.
-  let tag = data.tags.find(function (t) { return t.name.toLowerCase() === name.toLowerCase(); });
+  let tag = data.tags.find(function (t) { return !t.deleted && t.name.toLowerCase() === name.toLowerCase(); });
   if (!tag) {
-    tag = { id: "tag-" + Date.now(), name: name, color: TAG_COLORS[data.tags.length % TAG_COLORS.length] };
+    tag = { id: "tag-" + Date.now(), name: name, color: TAG_COLORS[data.tags.length % TAG_COLORS.length], at: Date.now() };
     data.tags.push(tag);
     saveData(data);
     fillTags();
@@ -111,6 +108,54 @@ newTagEl.addEventListener("keydown", function (event) {
   if (event.key === "Escape") finishNewTag(false);
 });
 newTagEl.addEventListener("blur", function () { finishNewTag(true); });
+
+// ---------- alerts: sound, notifications, keeping the screen awake (all chosen in Settings) ----------
+
+let audioContext = null;
+// Play a few soft notes, e.g. beep([660, 880]). Does nothing unless Sound is on in Settings.
+function beep(notes) {
+  if (!readSetting("sound")) return;
+  try {
+    audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+    notes.forEach(function (freq, i) {
+      const start = audioContext.currentTime + i * 0.16;
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+      osc.connect(gain).connect(audioContext.destination);
+      osc.start(start);
+      osc.stop(start + 0.4);
+    });
+  } catch (error) { /* no audio available */ }
+}
+
+// A browser notification, only while the tab is in the background and you allowed it in Settings.
+function notifyElement(element) {
+  if (!readSetting("notifications") || !document.hidden) return;
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try { new Notification("You reached " + element.name + " (" + element.symbol + ")"); } catch (error) { /* ignore */ }
+}
+
+// Keep the screen awake during a session (Wake Lock API). The browser drops the lock whenever the
+// tab is hidden, so we ask again when it comes back.
+let wakeLock = null;
+async function holdScreenAwake() {
+  if (!session || !readSetting("keepAwake") || !("wakeLock" in navigator) || wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", function () { wakeLock = null; });
+  } catch (error) { /* not allowed right now (e.g. low battery): the session still works */ }
+}
+function releaseScreen() {
+  if (wakeLock) wakeLock.release();
+  wakeLock = null;
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) holdScreenAwake();
+});
 
 // ---------- drawing ----------
 
@@ -128,28 +173,36 @@ function drawElement(element) {
   atomEl.classList.add("pop");
 }
 
-// The loadout (Booster / Skip / Strict) can only be changed while idle.
+// Refresh the page state when a session starts or ends.
 function refreshLoadout() {
   const running = session !== null;
-  boosterBox.disabled = running || data.upgrades.booster === 0;
-  skipBox.disabled = running || data.upgrades.skip === 0;
-  strictBox.disabled = running;
-  if (data.upgrades.booster === 0 && !running) boosterBox.checked = false;
-  if (data.upgrades.skip === 0 && !running) skipBox.checked = false;
-
-  document.getElementById("booster-count").textContent = data.upgrades.booster;
-  document.getElementById("skip-count").textContent = data.upgrades.skip;
-  document.getElementById("stabiliser-count").textContent = data.upgrades.stabiliser;
-
   tagEl.disabled = running;
   titleEl.disabled = running;
   setMenuEnabled(!running);
   refreshSpeed();
 }
 
+// Growth speed for a new session: upgrades, then the testing speed from Settings (x1 normally).
+function nextMultiplier(useBooster) {
+  return growthMultiplier(data.upgrades.catalyst, useBooster) * readSetting("speed");
+}
+
+// Put the "Growth speed" text exactly halfway between the bottom of the time and the top of the Start button.
+// CSS can't know those two heights, so measure them (again whenever the layout changes).
+function placeSpeed() {
+  const stage = speedEl.parentElement.getBoundingClientRect();
+  const gapTop = timeEl.getBoundingClientRect().bottom;
+  const gapBottom = buttonEl.getBoundingClientRect().top;
+  const middle = (gapTop + gapBottom) / 2;
+  speedEl.style.top = (middle - stage.top - speedEl.offsetHeight / 2) + "px";
+}
+window.addEventListener("resize", placeSpeed);
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(placeSpeed).observe(document.querySelector(".app"));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeSpeed);
+
 // Show the growth speed ("Speed x1.50"): the running session's, or a preview of the next one.
 function refreshSpeed() {
-  const mult = session ? session.mult : growthMultiplier(data.upgrades.catalyst, boosterBox.checked);
+  const mult = session ? session.mult : nextMultiplier(Loadout.get().booster && data.upgrades.booster > 0);
   speedEl.textContent = "Growth speed x" + mult.toFixed(2);
 }
 
@@ -160,6 +213,10 @@ function update() {
   const result = elementAt(growthSeconds, session ? session.startZ : 1);
 
   if (result.element.z !== shownZ) {
+    if (session && realSeconds > 1 && shownZ !== 0 && result.element.z > shownZ) {   // grew into a new element (not a page load or Skip-ahead)
+      beep([660, 880]);
+      notifyElement(result.element);
+    }
     shownZ = result.element.z;
     drawElement(result.element);
   }
@@ -176,20 +233,21 @@ function update() {
 // ---------- starting and ending sessions ----------
 
 function startSession() {
-  const useBooster = boosterBox.checked && data.upgrades.booster > 0;
-  const useSkip = skipBox.checked && data.upgrades.skip > 0;
+  const loadout = Loadout.get();
+  const useBooster = loadout.booster && data.upgrades.booster > 0;
+  const useSkip = loadout.skip && data.upgrades.skip > 0;
 
   // Boosters and Skip-aheads are used up when the session starts.
-  if (useBooster) data.upgrades.booster -= 1;
-  if (useSkip) data.upgrades.skip -= 1;
+  if (useBooster) addEvent(data, { owned: { booster: -1 }, note: "booster used" });
+  if (useSkip) addEvent(data, { owned: { skip: -1 }, note: "skip-ahead used" });
 
   session = {
     start: Date.now(),
     tag: tagEl.value,
     title: titleEl.value.trim(),
-    mult: growthMultiplier(data.upgrades.catalyst, useBooster),
+    mult: nextMultiplier(useBooster),
     startZ: useSkip ? SKIP_START_Z : 1,
-    strict: strictBox.checked,
+    strict: loadout.strict,
   };
   data.activeSession = session;
   saveData(data);
@@ -202,11 +260,13 @@ function beginRunning() {
   refreshLoadout();
   intervalId = setInterval(update, 250);
   update();
+  holdScreenAwake();
 }
 
 // End the session. completed = false means it decayed in strict mode (no coins, nothing earned).
 function endSession(completed) {
   clearInterval(intervalId);
+  releaseScreen();
   closeEndDialog();                 // in case strict mode ends the session while the message is open
 
   const end = Date.now();
@@ -220,7 +280,7 @@ function endSession(completed) {
 
   // Coins come from real focused minutes only, so boosters can't be used to farm them.
   const coins = completed ? Math.floor(realSeconds / 60) * COIN_PER_MINUTE : 0;
-  data.coins += coins;
+  if (coins > 0) addEvent(data, { id: "earn-" + session.start, coins: coins, note: "focus session" });
 
   data.sessions.push({
     id: session.start, start: session.start, end: end, seconds: Math.round(realSeconds),
@@ -236,9 +296,26 @@ function endSession(completed) {
   refreshLoadout();
   update();
 
+  if (completed) beep([880, 660, 523]);
   if (!completed) toast("Your element decayed. Nothing earned.");
   else if (earnedZ > 0) toast("You reached " + ELEMENTS[earnedZ - 1].name + "! +" + coins + " coins");
   else toast("Session ended. Reach Helium to earn an element. +" + coins + " coins");
+  syncQuietly();
+}
+
+// ---------- syncing with the account (see js/sync.js) ----------
+
+// Quietly sync if this device is linked to an account. Never interrupts you; problems just go to the console.
+let syncing = false;
+function syncQuietly() {
+  if (syncing || !data.account.key || !Sync.configured()) return;
+  syncing = true;
+  Sync.run(data).then(function () {
+    coinCountEl.textContent = data.coins;     // the merge may have changed your coins and upgrades
+    refreshLoadout();
+  }).catch(function (error) {
+    console.warn("Sync:", error.message);
+  }).then(function () { syncing = false; });
 }
 
 buttonEl.addEventListener("click", function () {
@@ -286,7 +363,7 @@ document.addEventListener("visibilitychange", function () {
     hiddenAt = null;
     if (awaySeconds > STRICT_GRACE_SECONDS) {
       if (data.upgrades.stabiliser > 0) {
-        data.upgrades.stabiliser -= 1;
+        addEvent(data, { owned: { stabiliser: -1 }, note: "stabiliser used" });
         saveData(data);
         refreshLoadout();
         toast("Stabiliser used. Your element survived.");
@@ -297,18 +374,16 @@ document.addEventListener("visibilitychange", function () {
   }
 });
 
-boosterBox.addEventListener("change", refreshSpeed);
-
 // ---------- page load ----------
 
 fillTags();
 coinCountEl.textContent = data.coins;
+placeSpeed();
 
 if (session) {
   // Resume a session that was running before the refresh.
   tagEl.value = session.tag;
   titleEl.value = session.title;
-  strictBox.checked = session.strict;
   beginRunning();
 } else {
   refreshLoadout();
@@ -316,3 +391,7 @@ if (session) {
 }
 
 printTimingTable();
+syncQuietly();                                   // pick up changes made on your other devices
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && !session) syncQuietly();   // (not mid-session: it can wait until you finish)
+});

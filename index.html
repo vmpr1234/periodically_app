@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Periodically</title>
   <script src="js/theme.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
   <div class="app">
@@ -36,29 +36,28 @@
 
     <!-- The element, inside a faintly glowing circle -->
     <main class="stage">
-      <!-- Name, symbol, number and mass, above the atom -->
-      <div class="element-label">
-        <div class="label-main"><span id="label-symbol" class="label-symbol"></span><span id="label-name" class="label-name"></span></div>
-        <div id="label-info" class="label-info"></div>
-      </div>
+      <!-- A blurred periodic table behind everything else (built by js/table-bg.js) -->
+      <div id="table-bg" class="table-bg" aria-hidden="true"></div>
 
-      <div id="orb" class="orb" data-category="nm">
-        <!-- A soft, lighter block of the glow that travels around the circle toward the next element -->
-        <div id="spot" class="spot" aria-hidden="true"></div>
-        <!-- The 3D atom is drawn into this box by js/atom.js. Drag it to turn it. -->
-        <div id="atom" class="atom"></div>
-      </div>
+      <div class="stage-core">
+        <!-- Name, symbol, number and mass, above the atom -->
+        <div class="element-label">
+          <div class="label-main"><span id="label-symbol" class="label-symbol"></span><span id="label-name" class="label-name"></span></div>
+          <div id="label-info" class="label-info"></div>
+        </div>
 
-      <div id="time" class="time">0:00</div>
+        <div id="orb" class="orb" data-category="nm">
+          <!-- A soft, lighter block of the glow that travels around the circle toward the next element -->
+          <div id="spot" class="spot" aria-hidden="true"></div>
+          <!-- The 3D atom is drawn into this box by js/atom.js. Drag it to turn it. -->
+          <div id="atom" class="atom"></div>
+        </div>
+
+        <div id="time" class="time">0:00</div>
+      </div>
+      <!-- Sits exactly halfway between the time and the Start Focus button -->
       <div id="speed" class="speed"></div>
     </main>
-
-    <!-- Loadout: pick upgrades before starting. Buy more in the shop (tap the coins). -->
-    <section class="loadout">
-      <label class="chip"><input type="checkbox" id="use-booster"> Booster (<span id="booster-count">0</span>)</label>
-      <label class="chip"><input type="checkbox" id="use-skip"> Start at Carbon (<span id="skip-count">0</span>)</label>
-      <label class="chip"><input type="checkbox" id="use-strict"> Strict mode &middot; Stabilisers: <span id="stabiliser-count">0</span></label>
-    </section>
 
     <button id="start-stop" class="main-button">Start Focus</button>
     <div id="toast" class="toast"></div>
@@ -79,9 +78,12 @@
   <!-- Order matters: data first, then the maths, then the page logic. -->
   <script src="js/vendor/three.min.js"></script>   <!-- Three.js (3D library), a local copy so it works offline -->
   <script src="js/elements.js"></script>
+  <script src="js/table-bg.js"></script>
   <script src="js/growth.js"></script>
   <script src="js/upgrades.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/sync-config.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/menu.js"></script>
   <script src="js/atom.js"></script>
   <script src="js/timer.js"></script>

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Upgrades - Periodically</title>
   <script src="js/theme.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
   <div class="app scroll">
@@ -16,12 +16,20 @@
     </header>
     <h1>Upgrades</h1>
     <p id="earn-hint" class="hint">Earn 3 coins for every full minute you focus.</p>
+    <h2 class="shop-heading">Next session</h2>
+    <section id="loadout" class="loadout">
+      <label class="chip"><input type="checkbox" id="use-booster"> Booster (<span id="booster-count">0</span>)</label>
+      <label class="chip"><input type="checkbox" id="use-skip"> Start at Carbon (<span id="skip-count">0</span>)</label>
+      <label class="chip"><input type="checkbox" id="use-strict"> Strict mode &middot; Stabilisers: <span id="stabiliser-count">0</span></label>
+    </section>
     <div id="shop-list"></div>
   </div>
 
   <script src="js/elements.js"></script>
   <script src="js/upgrades.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/sync-config.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/shop.js"></script>
 </body>
 </html>

@@ -5,26 +5,150 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings - Periodically</title>
   <script src="js/theme.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
   <div class="app scroll">
     <header class="page-header"><a href="index.html" class="back-link">&larr; Back</a></header>
     <h1>Settings</h1>
+    <p class="hint">Saved on this device only (tags and your data sync through your account).</p>
+
+    <h2 class="setting-group">Focus</h2>
 
     <section class="setting">
-      <h2>Appearance</h2>
-      <p class="hint">Choose the colour theme.</p>
-      <div class="segmented" role="group" aria-label="Theme">
-        <button type="button" id="theme-dark" class="segment" data-theme-choice="dark">Dark</button>
-        <button type="button" id="theme-light" class="segment" data-theme-choice="light">Light</button>
+      <h2>Tags</h2>
+      <p class="hint">Rename, recolour, add or delete the tags you can pick before a session. Deleting a tag keeps your old sessions.</p>
+      <div id="tag-list"></div>
+      <div class="tag-row">
+        <input id="new-tag-color" type="color" value="#4a78b5" aria-label="Colour for the new tag">
+        <input id="new-tag-name" class="key-input" type="text" maxlength="20" placeholder="New tag name">
+        <button type="button" id="add-tag" class="buy-button">Add</button>
       </div>
     </section>
 
-    <p class="hint">More settings coming soon.</p>
+    <section class="setting">
+      <div class="setting-row">
+        <div>
+          <h2>Strict mode</h2>
+          <p class="hint">If you leave the tab for more than 10 seconds, the element decays and you earn nothing (a Stabiliser from the shop can save it). Applies to the next session.</p>
+        </div>
+        <button type="button" class="switch" role="switch" id="set-strict" aria-label="Strict mode"></button>
+      </div>
+    </section>
+
+    <section class="setting">
+      <div class="setting-row">
+        <div>
+          <h2>Keep screen awake</h2>
+          <p id="awake-hint" class="hint">Stops the screen from turning off while a session runs.</p>
+        </div>
+        <button type="button" class="switch" role="switch" id="set-keepAwake" aria-label="Keep screen awake"></button>
+      </div>
+    </section>
+
+    <h2 class="setting-group">Alerts</h2>
+
+    <section class="setting">
+      <div class="setting-row">
+        <div>
+          <h2>Sound</h2>
+          <p class="hint">A soft tone when you reach a new element and when a session ends.</p>
+        </div>
+        <button type="button" class="switch" role="switch" id="set-sound" aria-label="Sound"></button>
+      </div>
+    </section>
+
+    <section class="setting">
+      <div class="setting-row">
+        <div>
+          <h2>Notifications</h2>
+          <p id="notify-hint" class="hint">A notification when you reach a new element while this tab is in the background.</p>
+        </div>
+        <button type="button" class="switch" role="switch" id="set-notifications" aria-label="Notifications"></button>
+      </div>
+    </section>
+
+    <h2 class="setting-group">Appearance</h2>
+
+    <section class="setting">
+      <h2>Theme</h2>
+      <p class="hint">System follows your device's light or dark setting.</p>
+      <div class="segmented" role="group" aria-label="Theme">
+        <button type="button" class="segment" data-choice="theme" data-value="dark">Dark</button>
+        <button type="button" class="segment" data-choice="theme" data-value="light">Light</button>
+        <button type="button" class="segment" data-choice="theme" data-value="system">System</button>
+      </div>
+    </section>
+
+    <section class="setting">
+      <div class="setting-row">
+        <div>
+          <h2>Background table</h2>
+          <p class="hint">The blurred periodic table behind the atom.</p>
+        </div>
+        <button type="button" class="switch" role="switch" id="set-tableBackground" aria-label="Background table"></button>
+      </div>
+    </section>
+
+    <section class="setting">
+      <div class="setting-row">
+        <div>
+          <h2>Reduce motion</h2>
+          <p class="hint">No pop animations, and the atom doesn't spin by itself.</p>
+        </div>
+        <button type="button" class="switch" role="switch" id="set-reduceMotion" aria-label="Reduce motion"></button>
+      </div>
+    </section>
+
+    <h2 class="setting-group">Performance</h2>
+
+    <section class="setting">
+      <h2>3D atom</h2>
+      <p class="hint">Battery saver draws fewer frames at a lower resolution. Off shows no atom at all. Takes effect when the timer page reloads.</p>
+      <div class="segmented wide" role="group" aria-label="3D atom quality">
+        <button type="button" class="segment" data-choice="atomQuality" data-value="standard">Standard</button>
+        <button type="button" class="segment" data-choice="atomQuality" data-value="saver">Battery saver</button>
+        <button type="button" class="segment" data-choice="atomQuality" data-value="off">Off</button>
+      </div>
+    </section>
+
+    <h2 class="setting-group">Testing</h2>
+
+    <section class="setting">
+      <h2>Growth speed <span class="testing-badge">for testing</span></h2>
+      <p class="hint">Makes the element grow faster than normal so you can try things out. Coins still come from real minutes. Applies to the next session.</p>
+      <div class="segmented wide" role="group" aria-label="Growth speed">
+        <button type="button" class="segment" data-choice="speed" data-value="1">Normal</button>
+        <button type="button" class="segment" data-choice="speed" data-value="10">10&times;</button>
+        <button type="button" class="segment" data-choice="speed" data-value="60">60&times;</button>
+      </div>
+    </section>
+
+    <h2 class="setting-group">Data</h2>
+
+    <section class="setting">
+      <h2>Backup</h2>
+      <p class="hint">A backup file holds your sessions, coins, upgrades and tags (not your sync key). Importing adds to what you have; nothing is overwritten.</p>
+      <div class="button-row">
+        <button type="button" id="export-backup" class="buy-button">Export backup</button>
+        <button type="button" id="import-backup" class="buy-button">Import backup</button>
+      </div>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+      <p id="data-note" class="setting-note" role="status"></p>
+    </section>
+
+    <section class="setting">
+      <h2>Reset all data</h2>
+      <p class="hint">Deletes every session, coin, upgrade, tag and setting on this device and unlinks it from your account. The copy stored in your account is not touched, so link again to get it back.</p>
+      <button type="button" id="reset-data" class="buy-button danger">Reset all data</button>
+    </section>
   </div>
 
+  <script src="js/elements.js"></script>
+  <script src="js/upgrades.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/sync-config.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/settings.js"></script>
 </body>
 </html>

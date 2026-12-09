@@ -55,3 +55,17 @@ function growthMultiplier(catalystLevel, useBooster) {
   if (useBooster) multiplier *= BOOSTER_MULT;
   return Math.min(multiplier, MAX_MULTIPLIER);
 }
+
+// The loadout (which upgrades to use on the next session). Chosen in the shop, read by the timer.
+// Kept per device in localStorage, separate from the synced data.
+const Loadout = {
+  get: function () {
+    try { return Object.assign({ booster: false, skip: false, strict: false }, JSON.parse(localStorage.getItem("periodically.loadout"))); }
+    catch (e) { return { booster: false, skip: false, strict: false }; }
+  },
+  set: function (key, value) {
+    const l = Loadout.get();
+    l[key] = value;
+    localStorage.setItem("periodically.loadout", JSON.stringify(l));
+  },
+};

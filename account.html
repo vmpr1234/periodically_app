@@ -1,18 +1,97 @@
 <!DOCTYPE html>
-<!-- account.html: placeholder. The sync key and export/import are built in a later step. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Account - Periodically</title>
   <script src="js/theme.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
   <div class="app scroll">
     <header class="page-header"><a href="index.html" class="back-link">&larr; Back</a></header>
     <h1>Account</h1>
-    <p class="hint">Coming soon.</p>
+    <p class="hint">Your account is a secret key. No email, no password. Link your other devices with it and your coins, upgrades and sessions follow you.</p>
+
+    <p id="cloud-note" class="note" hidden></p>
+    <p id="message" class="message" role="status" hidden></p>
+
+    <!-- Shown when this device has no account yet -->
+    <section id="signed-out" hidden>
+      <div class="shop-card">
+        <h2>Create an account</h2>
+        <p>Makes a new key for this device. Your data on this device becomes the account.</p>
+        <button type="button" id="create" class="buy-button">Create account</button>
+      </div>
+      <div class="shop-card">
+        <h2>Link to an existing account</h2>
+        <p>Already have a key from another device? Type or paste it here. This device's data is combined with the account.</p>
+        <input type="text" id="link-key" class="key-input" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="button" id="link" class="buy-button">Link this device</button>
+      </div>
+    </section>
+
+    <!-- Shown when this device is linked -->
+    <section id="signed-in" hidden>
+      <div class="shop-card">
+        <h2>Your key</h2>
+        <p>Anyone with this key can open your account. Keep it private and keep a copy somewhere safe: if you lose it, nobody can recover your data.</p>
+        <div id="key-box" class="key-box">&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;</div>
+        <div class="button-row">
+          <button type="button" id="reveal" class="buy-button">Show key</button>
+          <button type="button" id="copy" class="buy-button">Copy key</button>
+        </div>
+        <div id="qr-wrap" class="qr-wrap" hidden>
+          <div id="qr" class="qr"></div>
+          <p>Scan with another device's camera to open this page with your key ready to link. The page must be on the internet for this to work, not just on this computer.</p>
+        </div>
+      </div>
+
+      <div class="shop-card">
+        <h2>Sync</h2>
+        <p id="sync-status">Not synced yet.</p>
+        <button type="button" id="sync-now" class="buy-button">Sync now</button>
+      </div>
+
+      <div class="shop-card">
+        <h2>Backup</h2>
+        <p>A file with your sessions, coins and upgrades. It doesn't contain your key. Restoring a backup adds to what you have; it never removes anything.</p>
+        <div class="button-row">
+          <button type="button" id="backup" class="buy-button">Download backup</button>
+          <button type="button" id="restore" class="buy-button">Restore from file</button>
+        </div>
+        <input type="file" id="restore-file" accept=".json,application/json" hidden>
+      </div>
+
+      <div class="shop-card">
+        <h2>Manage</h2>
+        <div class="button-column">
+          <button type="button" id="new-key" class="buy-button">Make a new key</button>
+          <button type="button" id="sign-out" class="buy-button">Unlink this device</button>
+          <button type="button" id="delete-cloud" class="buy-button">Delete my cloud data</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- The site's own confirm message (the same look as "End session?") -->
+    <div id="confirm-dialog" class="dialog-backdrop" hidden>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <div class="dialog-buttons">
+          <button type="button" id="confirm-cancel" class="dialog-button">Cancel</button>
+          <button type="button" id="confirm-ok" class="dialog-button"></button>
+        </div>
+      </div>
+    </div>
   </div>
+
+  <!-- Order matters: data first, then helpers, then the page logic. -->
+  <script src="js/elements.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/sync-config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/vendor/qrcode.js"></script>
+  <script src="js/account.js"></script>
 </body>
 </html>
